@@ -1,37 +1,50 @@
-# 🏦 BankFlow ETL
+# BankFlow ETL – Banking Transaction Data Pipeline
 
-> An end-to-end automated banking transaction data pipeline built with **Apache Airflow**, **PostgreSQL**, and **Python** — fully containerized with Docker.
+An end-to-end banking transaction ETL pipeline built using **Python, Apache Airflow, PostgreSQL, SQL, and Docker**. The project demonstrates automated data ingestion, transformation, analytics, and anomaly detection through scheduled workflows.
 
----
+## Project Overview
 
-## 📌 Project Overview
+BankFlow ETL simulates a banking data engineering workflow that processes raw transaction data and transforms it into structured analytical datasets.
 
-BankFlow ETL simulates a real-world banking data pipeline. It ingests raw transaction data daily, cleans and enriches it, calculates business KPIs, and detects anomalies — all orchestrated automatically by Apache Airflow.
+The pipeline follows a three-layer data architecture:
 
----
+**Staging → Warehouse → Data Mart**
 
-## 🛠️ Tech Stack
+Apache Airflow orchestrates the pipeline through four DAGs covering data ingestion, transformation, analytics, and anomaly detection.
 
-| Tool | Purpose |
-|------|---------|
-| Apache Airflow 2.8.1 | Pipeline orchestration |
-| PostgreSQL 15 | Data storage |
-| Python 3.8 | ETL logic |
-| Docker + Docker Compose | Containerization |
-| psycopg2 | PostgreSQL connector |
-| Faker | Synthetic data generation |
+## Tech Stack
 
----
+| Technology | Purpose |
+|---|---|
+| Python | ETL development and data processing |
+| Apache Airflow 2.8.1 | Workflow orchestration |
+| PostgreSQL 15 | Relational data storage |
+| SQL | Data transformation and analytics |
+| Docker | Containerization |
+| Docker Compose | Multi-container management |
+| Pandas | Data manipulation |
+| psycopg2 | PostgreSQL connectivity |
+| Faker | Synthetic transaction generation |
 
-## 📁 Project Structure
+## Project Architecture
 
-```
-bankflow-etl/
+```text
+BankFlow-ETL/
+│
 ├── dags/
-│   ├── ingest_dag.py          # Load raw CSV → staging DB
-│   ├── transform_dag.py       # Clean & enrich → warehouse DB
-│   ├── analytics_dag.py       # KPI aggregations → mart DB
-│   └── alert_dag.py           # Anomaly detection & alerts
+│   ├── ingest_dag.py
+│   ├── transform_dag.py
+│   ├── analytics_dag.py
+│   └── alert_dag.py
+│
+├── data/
+│   ├── raw/
+│   └── exports/
+│
+├── scripts/
+│   ├── generate_fake_data.py
+│   └── setup_db.py
+│
 ├── sql/
 │   ├── staging/
 │   │   └── create_raw_transactions.sql
@@ -42,151 +55,185 @@ bankflow-etl/
 │   └── mart/
 │       ├── daily_spend_by_category.sql
 │       └── monthly_txn_volume.sql
-├── scripts/
-│   ├── generate_fake_data.py  # Generate 1000 fake transactions
-│   └── setup_db.py            # Initialize all DB schemas
-├── data/
-│   ├── raw/                   # Input CSV files (gitignored)
-│   └── exports/               # Output reports (gitignored)
+│
+├── plugins/
+├── logs/
 ├── docker-compose.yml
 ├── requirements.txt
 └── README.md
 ```
 
----
+## Airflow DAGs
 
-## ⚙️ DAGs Overview
+### 1. Data Ingestion – `ingest_dag`
 
-### 1. `ingest_dag` — runs at 6:00 AM daily
-- Validates all input CSV files exist
-- Loads 1000+ transactions into `staging.raw_transactions`
-- Upserts customer data into `warehouse.dim_customer`
-- Validates row counts after loading
+Scheduled execution: 6:00 AM daily.
 
-### 2. `transform_dag` — runs at 7:00 AM daily
-- Reads FX rates and converts all amounts to USD
-- Parses dates → extracts year, month, day, weekday
-- Flags large transactions (> $1000 USD)
-- Detects and marks duplicate transactions
-- Writes clean data to `warehouse.fact_transactions`
+- Validates input CSV files.
+- Loads raw transaction records into PostgreSQL staging tables.
+- Performs customer data upserts.
+- Validates the number of records loaded.
 
-### 3. `analytics_dag` — runs at 8:00 AM daily
-- Calculates daily spend aggregated by merchant category
-- Calculates monthly transaction volumes and KPIs
-- Exports summary reports to CSV files
-- Validates all mart tables are populated
+### 2. Data Transformation – `transform_dag`
 
-### 4. `alert_dag` — runs at 9:00 AM daily
-- Checks for unusually large transactions
-- Monitors transaction failure rates (alerts if > 25%)
-- Detects duplicate transactions
-- Generates a full alert summary report
+Scheduled execution: 7:00 AM daily.
 
----
+- Cleans and transforms transaction records.
+- Normalizes transaction amounts into USD using FX rates.
+- Extracts year, month, day, and weekday from transaction dates.
+- Identifies duplicate transactions.
+- Flags high-value transactions above $1,000.
+- Loads processed records into warehouse tables.
 
-## 🗄️ Database Schema
+### 3. Data Analytics – `analytics_dag`
 
-```
-staging
-└── raw_transactions          → raw dump from CSV files
+Scheduled execution: 8:00 AM daily.
 
-warehouse
-├── fact_transactions         → cleaned & enriched transactions
-├── dim_customer              → customer dimension table
-└── dim_category              → merchant category dimension table
+- Calculates daily spending by merchant category.
+- Generates monthly transaction volume metrics.
+- Calculates business KPIs.
+- Exports analytical reports as CSV files.
+- Validates analytical table outputs.
 
-mart
-├── daily_spend_by_category   → daily KPI aggregates
-└── monthly_txn_volume        → monthly volume summaries
-```
+### 4. Anomaly Detection – `alert_dag`
 
----
+Scheduled execution: 9:00 AM daily.
 
-## 🚀 Getting Started
+- Identifies unusually large transactions.
+- Monitors transaction failure rates.
+- Detects duplicate transaction records.
+- Generates alert summary reports.
+
+## Database Architecture
+
+The project uses PostgreSQL with three logical data layers.
+
+| Layer | Tables | Purpose |
+|---|---|---|
+| Staging | `raw_transactions` | Stores ingested transaction data |
+| Warehouse | `fact_transactions` | Stores cleaned transaction records |
+| Warehouse | `dim_customer` | Stores customer information |
+| Warehouse | `dim_category` | Stores transaction categories |
+| Data Mart | `daily_spend_by_category` | Daily spending analytics |
+| Data Mart | `monthly_txn_volume` | Monthly transaction metrics |
+
+## Getting Started
 
 ### Prerequisites
+
+- Git
 - Docker Desktop
 - Python 3.8+
+- Docker Compose
 
 ### 1. Clone the repository
+
 ```bash
-git clone https://github.com/YOUR_USERNAME/bankflow-etl.git
-cd bankflow-etl
+git clone https://github.com/pushpakganganmale123/BankFlow-ETL.git
+
+cd BankFlow-ETL
 ```
 
-### 2. Generate fake data
+### 2. Install Python dependencies
+
 ```bash
-pip install faker psycopg2-binary
-python3 scripts/generate_fake_data.py
+pip install -r requirements.txt
 ```
 
-### 3. Start the stack
+### 3. Generate synthetic transaction data
+
+```bash
+python scripts/generate_fake_data.py
+```
+
+### 4. Initialize Airflow
+
 ```bash
 docker compose up airflow-init
+```
+
+### 5. Start the containers
+
+```bash
 docker compose up -d
 ```
 
-### 4. Setup database schemas
+### 6. Initialize database schemas
+
 ```bash
-python3 scripts/setup_db.py
+python scripts/setup_db.py
 ```
 
-### 5. Open Airflow UI
-```
-URL      : http://localhost:8080
-Username : admin
-Password : admin123
-```
+### 7. Access the Airflow dashboard
 
-### 6. Trigger DAGs in order
-```
-1. ingest_dag
-2. transform_dag
-3. analytics_dag
-4. alert_dag
-```
+Open:
 
----
+http://localhost:8080
 
-## 📊 Sample Alert Output
+Default local development credentials:
 
-```
+| Field | Value |
+|---|---|
+| Username | admin |
+| Password | admin123 |
+
+**Security note:** These are local development credentials. Change them before exposing the Airflow interface to any network.
+
+### 8. Execute the ETL pipeline
+
+Trigger the DAGs in the following order:
+
+1. `ingest_dag`
+2. `transform_dag`
+3. `analytics_dag`
+4. `alert_dag`
+
+Monitor task execution and logs through the Airflow dashboard.
+
+## Sample Analytics and Alert Output
+
+Example alert report:
+
+```text
 ==================================================
-       BANK ETL ALERT SUMMARY REPORT
+       BANKFLOW ETL ALERT SUMMARY
 ==================================================
-  Large transactions (>$1000) : 126
-  Transaction failure rate    : 20.0%
-  Duplicate transactions      : 0
+Large transactions (>$1000) : 126
+Transaction failure rate    : 20.0%
+Duplicate transactions      : 0
 ==================================================
-🚨 ALERTS DETECTED:
-   ⚠️  High number of large transactions: 126
+ALERTS DETECTED:
+High number of large transactions: 126
 ==================================================
 ```
 
----
+*Illustrative sample output; actual results depend on the generated transaction dataset.*
 
-## 🧠 Key Concepts Demonstrated
+## Key Technical Concepts
 
-- ✅ ETL pipeline design (Extract → Transform → Load)
-- ✅ Data modelling (Staging → Warehouse → Mart)
-- ✅ Airflow DAG authoring with PythonOperator
-- ✅ XCom for passing data between Airflow tasks
-- ✅ Upsert patterns with PostgreSQL
-- ✅ Currency normalization with FX rates
-- ✅ Anomaly detection on financial data
-- ✅ Docker containerization
-- ✅ Parallel task execution in Airflow
+- End-to-end ETL pipeline development.
+- Automated workflow orchestration using Apache Airflow.
+- Staging, warehouse, and data mart architecture.
+- Python-based data ingestion and transformation.
+- SQL-based analytical aggregations.
+- PostgreSQL database management.
+- Data deduplication and validation.
+- Upsert operations.
+- Financial KPI calculations.
+- Anomaly detection.
+- Docker-based application deployment.
 
----
+## Author
 
-## 👨‍💻 Author
+**Pushpak Ganganmale**
 
-**Karan Salunkhe**
-- GitHub: [@YOUR_USERNAME](https://github.com/YOUR_USERNAME)
-- LinkedIn: [your-linkedin](https://www.linkedin.com/in/karansalunkhe804/)
+- GitHub: https://github.com/pushpakganganmale123
+- LinkedIn: https://www.linkedin.com/in/pushpakganganmale/
 
----
+## Project Attribution
 
-## 📄 License
+This repository is a customized and maintained version of an existing project. Original project attribution is retained for transparency.
 
-MIT License — feel free to use this project as a reference!
+## License
+
+MIT License. Refer to the repository's LICENSE file for licensing terms.
